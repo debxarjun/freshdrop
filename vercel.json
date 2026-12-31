@@ -4,6 +4,7 @@
   "buildCommand": "npm run db:generate && npm run db:push && npm run db:seed && npm run build",
   "outputDirectory": "client/dist",
   "rewrites": [
+    { "source": "/api/(?!router$)(.*)", "destination": "/api/router?__api_path=$1" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }
