@@ -1,16 +1,78 @@
 # Freshdrop
 
-A responsive quick-commerce storefront concept that brings together fast local grocery shopping and a more complete delivery workflow.
+Freshdrop is a full-stack neighborhood grocery delivery app. It combines a responsive React storefront with an Express API, PostgreSQL data model, Redis-backed cart cache, role-based operations pages, and live order and courier updates.
 
-## Open it
+## Apps and features
 
-Open `index.html` in a browser. Product photos and web fonts load from external services, so those need an internet connection.
+- **Customer storefront:** responsive home and category pages, product details, search and deal filters, persistent cart, address book, registration, password and OTP sign-in, checkout, order history, reorder, and live tracking.
+- **Admin workspace:** sales and order overview, product management, order status control, stock adjustments with audit records, customer list, delivery partner setup, and delivery assignment.
+- **Delivery workspace:** partner availability, assigned route, pickup and delivery steps, location updates, and customer delivery-code confirmation.
+- **API:** Express and TypeScript modules for authentication, catalog, addresses, cart, orders, payments, reviews, notifications, uploads, admin, and delivery.
+- **Database:** Prisma/PostgreSQL models for users and roles, category trees, products and variants, inventory and adjustments, carts, orders and status history, payments, delivery partners and assignments, OTPs, refresh tokens, reviews, banners, deals, and notifications.
+- **Realtime and jobs:** Socket.IO rooms for user, order, admin, and courier events; Inngest order-created workflow for notifications.
+- **Integrations:** Stripe Checkout, Razorpay, Cloudinary uploads, SMTP OTP delivery, Redis, and Inngest activate when their environment variables are set. Cash on delivery and local storefront demo data work without provider keys.
 
-## What you can do
+## Repository map
 
-- Search the market and browse by category or deals.
-- Add items, change quantities, and keep a bag between visits in local browser storage.
-- Choose an address, delivery window, and demo payment option at checkout.
-- Place a sample order and follow its progress in the tracking view.
+```text
+client/                 React 19 + TypeScript + Vite customer app
+  src/components/       storefront, cart, admin, delivery UI
+  src/pages/            shop, product, account, checkout, tracking, workspaces
+  src/state/            auth and cart state
+  src/lib/              API client and local demo orders
+server/                 Express + TypeScript API
+  prisma/schema.prisma  PostgreSQL data model
+  prisma/seed.ts        local catalog and role accounts
+  src/routes/           API modules
+  src/config/           Prisma, Redis, Inngest
+docker-compose.yml      local PostgreSQL and Redis
+render.yaml             Render API, PostgreSQL, and Key Value blueprint
+vercel.json             Vercel React build and SPA routing
+```
 
-Checkout, payments, login, inventory, and delivery tracking are frontend demos. They do not connect to a live store or payment provider.
+## Run locally
+
+Requirements: Node.js 20 or newer, npm, and Docker Desktop (or your own PostgreSQL and Redis services).
+
+1. Copy `.env.example` to `.env`. Keep the local example secrets local and replace them before sharing any deployment.
+2. Start local data services:
+
+   ```sh
+   npm run docker:up
+   ```
+
+3. Install dependencies, generate Prisma Client, create the local tables, and add sample data:
+
+   ```sh
+   npm install
+   npm run db:generate
+   npm run db:migrate
+   npm run db:seed
+   ```
+
+4. Start the API and storefront together:
+
+   ```sh
+   npm run dev
+   ```
+
+   The storefront runs at `http://localhost:5173`; the API and Socket.IO server run at `http://localhost:3001`.
+
+Local seeded accounts are set in `.env.example`: `admin@freshdrop.local`, `shopper@freshdrop.local`, and the delivery phone `+919999000001`. Passwords and the dev OTP are local defaults; change the seed passwords before any shared environment.
+
+## Production configuration
+
+Deploy the `client` build to Vercel and the persistent Express API to Render (or another Node host that supports WebSockets). The Render blueprint creates the API, PostgreSQL, and Redis resources. Set its `CLIENT_ORIGIN` to the deployed Vercel URL. In Vercel, set `VITE_API_URL` and `VITE_SOCKET_URL` to the API's HTTPS origin, then redeploy the client. Example: `https://your-api.onrender.com`.
+
+Add secrets only in the hosting provider's environment settings. Stripe needs `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; configure the webhook at `/api/payments/stripe/webhook`. Razorpay needs its key ID and secret. OTP email needs SMTP settings; Cloudinary uploads and Inngest jobs are optional. Payment choices are rejected before inventory reservation when their provider keys are missing.
+
+The Render start command uses `prisma db push` to initialize or synchronize a new database from the schema. For a mature production database, replace that with reviewed Prisma migration files and `prisma migrate deploy`.
+
+## Useful commands
+
+```sh
+npm run build       # compile API and client
+npm run db:generate # regenerate Prisma Client
+npm run db:seed     # add/update local seed records
+npm run docker:down # stop local PostgreSQL and Redis
+```
