@@ -65,7 +65,9 @@ async function main() {
   }
   const phone = process.env.SEED_DELIVERY_PHONE;
   if (phone) {
-    const user = await prisma.user.upsert({ where: { phone }, update: { name: 'Ravi Kumar', role: UserRole.DELIVERY, isActive: true }, create: { phone, name: 'Ravi Kumar', role: UserRole.DELIVERY } });
+    const deliveryPassword = process.env.SEED_DELIVERY_PASSWORD;
+    const passwordHash = deliveryPassword ? await bcrypt.hash(deliveryPassword, 12) : undefined;
+    const user = await prisma.user.upsert({ where: { phone }, update: { name: 'Ravi Kumar', role: UserRole.DELIVERY, isActive: true, ...(passwordHash ? { passwordHash } : {}) }, create: { phone, name: 'Ravi Kumar', role: UserRole.DELIVERY, passwordHash } });
     await prisma.deliveryPartner.upsert({ where: { userId: user.id }, update: { vehicle: 'Bicycle' }, create: { userId: user.id, vehicle: 'Bicycle' } });
   }
 

@@ -62,11 +62,11 @@ Local seeded accounts are set in `.env.example`: `admin@freshdrop.local`, `shopp
 
 ## Production configuration
 
-Deploy the `client` build to Vercel and the persistent Express API to Render (or another Node host that supports WebSockets). The Render blueprint creates the API, PostgreSQL, and Redis resources. Set its `CLIENT_ORIGIN` to the deployed Vercel URL. In Vercel, set `VITE_API_URL` and `VITE_SOCKET_URL` to the API's HTTPS origin, then redeploy the client. Example: `https://your-api.onrender.com`.
+The Vercel project builds the React storefront and serves the Express API from `api/[...path].ts` as a Vercel Function. Connect a PostgreSQL provider such as Neon through Vercel Marketplace and provide `DATABASE_URL`, `JWT_SECRET`, and `JWT_REFRESH_SECRET` in the Vercel project environment. The Vercel build initializes the schema and upserts the seed catalog and role accounts. Since the API shares the storefront domain, `VITE_API_URL` can stay empty. Redis is optional; the cart uses PostgreSQL when Redis is not configured. Vercel Functions are request-based, so tracking uses frequent API polling there; the Socket.IO server remains available for a persistent Node host.
 
 Add secrets only in the hosting provider's environment settings. Stripe needs `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; configure the webhook at `/api/payments/stripe/webhook`. Razorpay needs its key ID and secret. OTP email needs SMTP settings; Cloudinary uploads and Inngest jobs are optional. Payment choices are rejected before inventory reservation when their provider keys are missing.
 
-The Render start command uses `prisma db push` to initialize or synchronize a new database from the schema. For a mature production database, replace that with reviewed Prisma migration files and `prisma migrate deploy`.
+The included Render blueprint remains an alternative persistent-API deployment. Its start command uses `prisma db push` to initialize or synchronize a new database from the schema. For a mature production database, replace that with reviewed Prisma migration files and `prisma migrate deploy`.
 
 ## Useful commands
 

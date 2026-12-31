@@ -1,7 +1,7 @@
 {
   "framework": "vite",
   "installCommand": "npm install",
-  "buildCommand": "npm run build --workspace client",
+  "buildCommand": "npm run db:generate && npm run db:push && npm run db:seed && npm run build",
   "outputDirectory": "client/dist",
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }

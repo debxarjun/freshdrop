@@ -26,10 +26,10 @@ import { setSocketServer } from './realtime';
 import jwt from 'jsonwebtoken';
 
 const app = express();
-const server = http.createServer(app);
+const server = process.env.VERCEL === '1' ? null : http.createServer(app);
 const clientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
-const io = new SocketServer(server, { cors: { origin: clientOrigin.split(',').map((origin) => origin.trim()), credentials: true }, transports: ['websocket', 'polling'] });
-setSocketServer(io);
+const io = server ? new SocketServer(server, { cors: { origin: clientOrigin.split(',').map((origin) => origin.trim()), credentials: true }, transports: ['websocket', 'polling'] }) : null;
+if (io) setSocketServer(io);
 
 app.disable('x-powered-by');
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
@@ -55,6 +55,7 @@ app.use('/api/notifications', notificationRouter);
 app.use('/api/uploads', uploadRouter);
 app.use('/api/inngest', serve({ client: inngest, functions: [orderCreated] }));
 
+if (io) {
 io.use((socket, next) => {
   const token = socket.handshake.auth?.token as string | undefined;
   if (!token || !process.env.JWT_SECRET) return next(new Error('Sign in to receive live updates.'));
@@ -65,8 +66,9 @@ io.use((socket, next) => {
     return next();
   } catch { return next(new Error('Your live session has expired.')); }
 });
+}
 
-io.on('connection', (socket) => {
+if (io) io.on('connection', (socket) => {
   const user = socket.data.user as { id: string; role: UserRole };
   void socket.join(`user:${user.id}`);
   if (user.role === UserRole.ADMIN) void socket.join('role:ADMIN');
@@ -97,14 +99,19 @@ app.use((error: unknown, _req: express.Request, res: express.Response, _next: ex
   return res.status(500).json({ error: error instanceof Error ? error.message : 'Something went wrong.' });
 });
 
-const port = Number(process.env.PORT || 3001);
-server.listen(port, () => console.log(`Freshdrop API listening on http://localhost:${port}`));
+export { app };
+export default app;
 
-async function shutdown() {
-  io.close();
-  server.close();
-  await Promise.allSettled([prisma.$disconnect(), closeRedis()]);
-  process.exit(0);
+if (server) {
+  const localServer = server;
+  const port = Number(process.env.PORT || 3001);
+  localServer.listen(port, () => console.log(`Freshdrop API listening on http://localhost:${port}`));
+  async function shutdown() {
+    io?.close();
+    localServer.close();
+    await Promise.allSettled([prisma.$disconnect(), closeRedis()]);
+    process.exit(0);
+  }
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
 }
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
